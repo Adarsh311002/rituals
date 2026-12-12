@@ -56,6 +56,7 @@ export default function TodayTab() {
       <section className="card">
         <div className="card-head">
           <div>
+            <p className="eyebrow">Tasks</p>
             <h2>{label}</h2>
             <p className="muted">{nice(day, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</p>
           </div>

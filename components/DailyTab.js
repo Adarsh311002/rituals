@@ -93,8 +93,9 @@ export default function DailyTab() {
       <section className="card">
         <div className="card-head">
           <div>
+            <p className="eyebrow">Rituals</p>
             <h2>Every day</h2>
-            <p className="muted">{nice(today, { weekday: 'long', month: 'long', day: 'numeric' })}</p>
+            <p className="muted">The small things you return to daily.</p>
           </div>
         </div>
         {habits.length > 0 && <Progress done={doneToday} total={habits.length} />}
@@ -108,7 +109,7 @@ export default function DailyTab() {
                 <div className="row-main">
                   <div className="row-title">{h.title}</div>
                   <div className="row-sub">
-                    {s.cur > 0 ? <span className="streak">🔥 {s.cur} day{s.cur > 1 ? 's' : ''}</span> : <span>No streak yet</span>}
+                    {s.cur > 0 ? <span className="streak">{s.cur}-day streak</span> : <span>No streak yet</span>}
                     {s.best > 1 && <span> · best {s.best}</span>}
                   </div>
                 </div>
@@ -147,7 +148,7 @@ function History({ habits, logs, month, setMonth, today, toggle }) {
   return (
     <section className="card">
       <div className="card-head">
-        <h2>History</h2>
+        <div><p className="eyebrow">Consistency</p><h2>History</h2></div>
         <Nav
           label={monthLabel(month)}
           onPrev={() => setMonth(addMonths(month, -1))}

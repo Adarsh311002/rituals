@@ -1,36 +1,34 @@
-# Tracker
+# Ritual
 
-A personal tracker with five tabs:
+A calm personal app for your days, goals and wellbeing. It has eight sections:
 
-| Tab | What it does |
+| Section | What it does |
 | --- | --- |
-| **Daily** | Things you do every day. Tick today's box. Each item shows its current and best streak. Below that is a month-by-month history grid (green = done, red = missed), and you can tap a past day to fix it. |
-| **Today** | To-dos for a specific day. Go back or forward by day, push a task to tomorrow, and see any unfinished tasks from earlier days. |
-| **Week** | Goals for each week (Mon–Sun). Go back or forward by week, and carry unfinished goals forward. |
-| **Month** | Goals for each month, with a progress slider and notes. |
-| **Year** | Long-term goals, each with a target year ("by 2030"), grouped by year with the years left shown. |
+| **Today’s tasks** | To-dos for any day. Push a task to tomorrow, and see unfinished tasks from earlier days. |
+| **Daily rituals** | Things you do every day. Tick today's box, see your current and best streak, and use the month-by-month history grid (tap a past day to fix it). |
+| **Streaks** | Commit to one or more tasks from a start date to an end date (or with no end date). Tick each task daily. Each streak shows a `done/total` score ring, current and best streak, days left, a day-by-day grid (green = all done, gold = partly done, red = missed) and a chart of days completed against a perfect run. |
+| **Weekly / Monthly / Yearly goals** | Goals for each week or month, plus long-term goals with an "achieve by" year. |
+| **Meals** | Take or choose a photo (or just describe the meal). AI estimates calories, protein, carbs, fat, fiber, sugar and sodium for each item. You review or edit the numbers and save. **Only the text and numbers are stored. The photo is shrunk in your browser, sent once for the estimate, and never saved.** You also get daily totals against your own targets and a 7-day calorie chart. |
+| **Meditation** | Pick a length (presets or custom) and a soundscape: rain, ocean, forest wind, singing bowls, alpha and theta binaural waves, brown noise, or silence. You get a full-screen timer with a breathing guide and bells at the start and end. Sessions are logged, with your streak and minutes shown. The sounds are generated live in the browser, so there are no audio files to host. |
 
-The ⋯ menu has **Download backup** / **Restore from backup** (a JSON file) and **Log out**.
+The ⋯ menu (or **Backup & settings** in the sidebar) has **Download backup**, **Restore from backup** and **Log out**.
 
-## Stack and why it won't stop working
+## Stack and why it keeps working
 
-- **Next.js** (frontend and API routes) on **Vercel**. Vercel never removes or pauses deployments for inactivity, so the site stays up.
-- **Neon Postgres** (free plan) for storage. When the app is idle, Neon puts the database compute to sleep, and the next request wakes it automatically in about a second. It doesn't pause your project or wipe the data, so nothing needs restoring or redeploying after months away.
-- The app creates its database tables on first use, so no migrations are needed.
-- Login is a single password (`APP_PASSWORD`), kept in an http-only cookie for about 400 days.
+- **Next.js** (frontend and API routes) on **Vercel**. Vercel never removes deployments for inactivity.
+- **Neon Postgres** (free plan). When the app is idle the database compute goes to sleep, and the next request wakes it automatically. Projects aren't paused or wiped, so nothing needs restoring or redeploying after months away.
+- Tables are created automatically on first use, including the new ones when you upgrade.
+- **Meal analysis** uses the Claude API (`claude-opus-5-5`). You pay per photo through your own Anthropic account, roughly a cent or two each.
 
-> Avoid Supabase's or MongoDB Atlas's free tiers for this. They pause inactive projects, and you have to restore them by hand.
-
-## Deploy to Vercel (one time, about 5 minutes)
+## Deploy to Vercel (one time)
 
 1. Push this folder to a GitHub repo (it can be private).
-2. On [vercel.com](https://vercel.com), go to **Add New… → Project** and import the repo. Keep the defaults.
-3. Before or after the first deploy, open the project, go to **Storage → Create Database → Neon (Postgres)**, choose the free plan, and connect it to the project. This sets `DATABASE_URL` for you.
-4. Go to **Settings → Environment Variables** and add `APP_PASSWORD` with a password of your choice.
-5. Go to **Deployments → ⋯ → Redeploy** so the new variables take effect.
-6. Open the site and log in. On your phone you can use "Add to Home Screen" to get an app icon.
-
-If you'd rather create the Neon database yourself on neon.tech, copy its connection string into a `DATABASE_URL` environment variable instead.
+2. On vercel.com, go to **Add New → Project** and import the repo.
+3. In the project, go to **Storage → Create Database → Neon (Postgres)**, choose the free plan and connect it. This sets `DATABASE_URL`.
+4. Go to **Settings → Environment Variables** and add:
+   - `APP_PASSWORD`: the password you'll use to log in.
+   - `ANTHROPIC_API_KEY`: an API key from console.anthropic.com (**Settings → API keys**). Add a small monthly spend limit there if you like. Without this key, everything works except photo analysis (you can still enter meals manually).
+5. **Deployments → ⋯ → Redeploy**, then open the site. On your phone, use "Add to Home Screen".
 
 ## Run locally
 
@@ -39,9 +37,16 @@ npm install
 npm run dev
 ```
 
-With no `DATABASE_URL`, local dev uses an embedded Postgres (PGlite) saved in `./.data/`. To use your real Neon data locally, put `DATABASE_URL=...` in `.env.local`. Set `APP_PASSWORD` in `.env.local` to test the login screen.
+With no `DATABASE_URL`, local dev uses an embedded Postgres (PGlite) saved in `./.data/`. Put settings in `.env.local`:
+
+```
+APP_PASSWORD=choose-one
+ANTHROPIC_API_KEY=sk-ant-...      # for real meal analysis
+# MOCK_MEAL_ANALYSIS=1            # or: a fixed sample result, no API calls
+```
 
 ## Notes
 
-- Dates use your device's local time zone, so "today" rolls over at your midnight.
-- As extra insurance, download a backup now and then from the ⋯ menu.
+- Dates use your device's time zone, so "today" rolls over at your midnight.
+- Binaural sounds (alpha and theta) need headphones to work.
+- Download a backup now and then from the menu as extra insurance.

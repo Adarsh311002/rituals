@@ -66,6 +66,7 @@ export default function GoalsTab({ kind }) {
       <section className="card">
         <div className="card-head">
           <div>
+            <p className="eyebrow">Goals</p>
             <h2>{TITLES[kind]}</h2>
             <p className="muted">{kind === 'yearly' ? 'Big goals, and the year you want to reach them by' : relative || label}</p>
           </div>
