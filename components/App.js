@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api, setUnauthorizedHandler } from '@/lib/api';
 import { todayStr } from '@/lib/dates';
 import DailyTab from './DailyTab';
@@ -8,6 +9,9 @@ import GoalsTab from './GoalsTab';
 import MealsTab from './MealsTab';
 import MeditationTab from './MeditationTab';
 import StreaksTab from './StreaksTab';
+import ProjectsTab from './ProjectsTab';
+import ProjectPage from './ProjectPage';
+import { COLORS } from '@/lib/projects';
 import { Icon } from './icons';
 import { toast } from './shared';
 
@@ -15,6 +19,7 @@ const TABS = [
   { id: 'today', label: 'Today', title: 'Today’s tasks', icon: 'today', group: 'Plan' },
   { id: 'daily', label: 'Daily', title: 'Daily rituals', icon: 'daily', group: 'Plan' },
   { id: 'streaks', label: 'Streaks', title: 'Streaks', icon: 'flame', group: 'Plan' },
+  { id: 'projects', label: 'Projects', title: 'All projects', icon: 'folder', group: 'Projects' },
   { id: 'weekly', label: 'Week', title: 'Weekly goals', icon: 'week', group: 'Goals' },
   { id: 'monthly', label: 'Month', title: 'Monthly goals', icon: 'month', group: 'Goals' },
   { id: 'yearly', label: 'Year', title: 'Yearly goals', icon: 'year', group: 'Goals' },
@@ -22,7 +27,7 @@ const TABS = [
   { id: 'meditate', label: 'Meditate', title: 'Meditation', icon: 'meditate', group: 'Wellbeing' },
 ];
 const MOBILE_MAIN = ['today', 'daily', 'streaks', 'meals'];
-const GROUPS = ['Plan', 'Goals', 'Wellbeing'];
+const GROUPS = ['Plan', 'Projects', 'Goals', 'Wellbeing'];
 
 function greeting() {
   const h = new Date().getHours();
@@ -36,12 +41,13 @@ export default function App() {
   const [more, setMore] = useState(false);
   const [hello, setHello] = useState('');
   const [dateLine, setDateLine] = useState('');
+  const [projects, setProjects] = useState([]);
 
   useEffect(() => {
     setHello(greeting());
     setDateLine(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
     const saved = localStorage.getItem('tab');
-    if (TABS.some((t) => t.id === saved)) setTab(saved);
+    if (TABS.some((t) => t.id === saved) || /^project:\d+$/.test(saved || '')) setTab(saved);
     setUnauthorizedHandler(() => setAuth((a) => (a ? { ...a, authed: false } : a)));
     api('/api/login').then(setAuth).catch(() => setAuth({ authed: false, passwordRequired: true }));
     let timer;
@@ -53,6 +59,15 @@ export default function App() {
     window.addEventListener('app-toast', onToast);
     return () => window.removeEventListener('app-toast', onToast);
   }, []);
+
+  const authedNow = auth?.authed;
+  useEffect(() => {
+    if (!authedNow) return;
+    const loadProjects = () => api('/api/projects').then(setProjects).catch(() => {});
+    loadProjects();
+    window.addEventListener('projects-changed', loadProjects);
+    return () => window.removeEventListener('projects-changed', loadProjects);
+  }, [authedNow]);
 
   const choose = (id) => {
     setTab(id);
@@ -76,10 +91,14 @@ export default function App() {
         {tab === 'yearly' && <GoalsTab key="yearly" kind="yearly" />}
         {tab === 'meals' && <MealsTab />}
         {tab === 'meditate' && <MeditationTab />}
+        {tab === 'projects' && <ProjectsTab onOpen={(id) => choose('project:' + id)} />}
+        {tab.startsWith('project:') && <ProjectPage key={tab} id={Number(tab.slice(8))} onDeleted={() => choose('projects')} />}
       </>
     );
 
-  const current = TABS.find((t) => t.id === tab);
+  const projectTab = tab.startsWith('project:') ? projects.find((p) => 'project:' + p.id === tab) : null;
+  const current = TABS.find((t) => t.id === tab) || { id: tab, label: projectTab?.title?.slice(0, 10) || 'Project', title: projectTab?.title || 'Project', icon: 'folder' };
+  const navProjects = projects.filter((p) => p.status !== 'done');
   const inMore = !MOBILE_MAIN.includes(tab);
   const logout = () => setAuth({ ...auth, authed: false });
 
@@ -95,6 +114,11 @@ export default function App() {
                 {TABS.filter((t) => t.group === g).map((t) => (
                   <button key={t.id} className={`nav-item ${tab === t.id ? 'active' : ''}`} onClick={() => choose(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
                     <Icon name={t.icon} /> <span>{t.title}</span>
+                  </button>
+                ))}
+                {g === 'Projects' && navProjects.map((p) => (
+                  <button key={p.id} className={`nav-item sub ${tab === 'project:' + p.id ? 'active' : ''}`} onClick={() => choose('project:' + p.id)}>
+                    <span className="nav-dot" style={{ background: COLORS[p.color] || COLORS.gold }} /> <span className="clip">{p.title}</span>
                   </button>
                 ))}
               </div>
@@ -143,6 +167,12 @@ export default function App() {
             {TABS.filter((t) => !MOBILE_MAIN.includes(t.id)).map((t) => (
               <button key={t.id} className={`sheet-item ${tab === t.id ? 'active' : ''}`} onClick={() => choose(t.id)}>
                 <Icon name={t.icon} size={22} /> <span>{t.title}</span>
+              </button>
+            ))}
+            {navProjects.length > 0 && <p className="nav-title sheet-title">Your projects</p>}
+            {navProjects.map((p) => (
+              <button key={p.id} className={`sheet-item ${tab === 'project:' + p.id ? 'active' : ''}`} onClick={() => choose('project:' + p.id)}>
+                <span className="nav-dot big" style={{ background: COLORS[p.color] || COLORS.gold }} /> <span className="clip">{p.title}</span>
               </button>
             ))}
           </div>
@@ -195,6 +225,7 @@ function Login({ onDone }) {
 
 function Menu({ passwordRequired, onLogout, up }) {
   const [open, setOpen] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const fileRef = useRef(null);
   const ref = useRef(null);
   useEffect(() => {
@@ -239,6 +270,7 @@ function Menu({ passwordRequired, onLogout, up }) {
         <div className={`menu-pop ${up ? 'up' : ''}`}>
           <button onClick={exportData}>Download backup</button>
           <button onClick={() => fileRef.current.click()}>Restore from backup…</button>
+          <button className="danger-item" onClick={() => { setOpen(false); setResetting(true); }}>Delete all data…</button>
           {passwordRequired && (
             <button
               onClick={async () => {
@@ -251,6 +283,7 @@ function Menu({ passwordRequired, onLogout, up }) {
           )}
         </div>
       )}
+      {resetting && <ResetDialog onClose={() => setResetting(false)} onBackup={exportData} />}
       <input
         ref={fileRef}
         type="file"
@@ -264,5 +297,74 @@ function Menu({ passwordRequired, onLogout, up }) {
         }}
       />
     </div>
+  );
+}
+
+function ResetDialog({ onClose, onBackup }) {
+  const [step, setStep] = useState(1);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const esc = (e) => e.key === 'Escape' && !busy && onClose();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [busy, onClose]);
+
+  const erase = async () => {
+    setBusy(true);
+    try {
+      await api('/api/backup', { method: 'DELETE', body: { confirm: 'DELETE' } });
+      localStorage.clear();
+      setStep(3);
+      setTimeout(() => location.reload(), 1600);
+    } catch (e) {
+      toast(e);
+      setBusy(false);
+    }
+  };
+
+  return createPortal(
+    <div className="modal-backdrop" onClick={() => !busy && step !== 3 && onClose()}>
+      <div className="modal" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" onClick={(e) => e.stopPropagation()}>
+        {step === 1 && (
+          <>
+            <div className="modal-icon warn">!</div>
+            <h2 id="reset-title">Delete all your data?</h2>
+            <p className="muted">
+              This permanently erases <strong>everything</strong>: daily rituals and their history, tasks, goals, streaks,
+              projects, meals, meditation sessions and your settings. The app will start again from zero.
+            </p>
+            <p className="muted">It cannot be undone. If you might want any of it later, download a backup first.</p>
+            <div className="modal-actions">
+              <button className="btn" onClick={onBackup}>Download backup first</button>
+              <button className="btn danger-fill" onClick={() => setStep(2)}>Continue</button>
+            </div>
+            <button className="link-btn modal-cancel" onClick={onClose}>Cancel, keep my data</button>
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <div className="modal-icon warn">!</div>
+            <h2 id="reset-title">Are you absolutely sure?</h2>
+            <p className="muted">Type <strong>DELETE</strong> below to confirm you want to erase all of your data.</p>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder="DELETE" autoFocus autoComplete="off" aria-label="Type DELETE to confirm" />
+            <div className="modal-actions">
+              <button className="btn" onClick={onClose} disabled={busy}>Cancel</button>
+              <button className="btn danger-fill" disabled={text !== 'DELETE' || busy} onClick={erase}>
+                {busy ? 'Deleting…' : 'Delete everything'}
+              </button>
+            </div>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <div className="modal-icon ok">✓</div>
+            <h2 id="reset-title">All data deleted</h2>
+            <p className="muted">Starting fresh…</p>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body
   );
 }

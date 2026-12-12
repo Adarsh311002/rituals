@@ -18,13 +18,17 @@ export const GET = route(async ({ q }) => ({
   streaks: await q('SELECT id, title, start_day, end_day FROM streaks ORDER BY id'),
   streak_tasks: await q('SELECT id, streak_id, title, sort FROM streak_tasks ORDER BY id'),
   streak_logs: await q('SELECT task_id, day FROM streak_logs ORDER BY task_id, day'),
+  projects: await q('SELECT id, title, description, color, target_date, status, modules, progress_mode, progress, checkin_label, sort FROM projects ORDER BY id'),
+  project_items: await q('SELECT id, project_id, kind, title, body, due, done, priority, data, created_at FROM project_items ORDER BY id'),
+  project_entries: await q('SELECT id, project_id, item_id, kind, day, value, note FROM project_entries ORDER BY id'),
 }));
 
 // Restore from an export: replaces all current data.
 export const POST = route(async ({ q, body }) => {
   if (body?.app !== 'pata-nhi-tracker') throw bad('This is not a backup file from this app');
-  const { habits = [], habit_logs = [], todos = [], goals = [], meals = [], meditations = [], settings = [], streaks = [], streak_tasks = [], streak_logs = [] } = body;
+  const { habits = [], habit_logs = [], todos = [], goals = [], meals = [], meditations = [], settings = [], streaks = [], streak_tasks = [], streak_logs = [], projects = [], project_items = [], project_entries = [] } = body;
   await q('DELETE FROM streaks');
+  await q('DELETE FROM projects');
   await q('DELETE FROM meals');
   await q('DELETE FROM meditations');
   await q('DELETE FROM settings');
@@ -56,7 +60,28 @@ export const POST = route(async ({ q, body }) => {
     await q('INSERT INTO streak_tasks (id, streak_id, title, sort) VALUES ($1, $2, $3, $4)', [t.id, t.streak_id, t.title, t.sort ?? 0]);
   for (const l of streak_logs)
     await q('INSERT INTO streak_logs (task_id, day) VALUES ($1, $2) ON CONFLICT DO NOTHING', [l.task_id, l.day]);
-  for (const t of ['habits', 'todos', 'goals', 'meals', 'meditations', 'streaks', 'streak_tasks'])
+  for (const p of projects)
+    await q(
+      'INSERT INTO projects (id, title, description, color, target_date, status, modules, progress_mode, progress, checkin_label, sort) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)',
+      [p.id, p.title, p.description || '', p.color || 'gold', p.target_date || null, p.status || 'active', typeof p.modules === 'string' ? p.modules : JSON.stringify(p.modules || []), p.progress_mode || 'auto', p.progress || 0, p.checkin_label || '', p.sort ?? 0]
+    );
+  for (const i of project_items)
+    await q(
+      'INSERT INTO project_items (id, project_id, kind, title, body, due, done, priority, data, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10::timestamptz, now()))',
+      [i.id, i.project_id, i.kind, i.title || '', i.body || '', i.due || null, !!i.done, i.priority || 0, typeof i.data === 'string' ? i.data : JSON.stringify(i.data || {}), i.created_at || null]
+    );
+  for (const e of project_entries)
+    await q('INSERT INTO project_entries (id, project_id, item_id, kind, day, value, note) VALUES ($1, $2, $3, $4, $5, $6, $7)', [e.id, e.project_id, e.item_id ?? null, e.kind, e.day, e.value, e.note || '']);
+  for (const t of ['habits', 'todos', 'goals', 'meals', 'meditations', 'streaks', 'streak_tasks', 'projects', 'project_items', 'project_entries'])
     await q(`SELECT setval(pg_get_serial_sequence('${t}', 'id'), COALESCE((SELECT MAX(id) FROM ${t}), 0) + 1, false)`);
-  return { ok: true, counts: { habits: habits.length, habit_logs: habit_logs.length, todos: todos.length, goals: goals.length, meals: meals.length, meditations: meditations.length, streaks: streaks.length } };
+  return { ok: true, counts: { habits: habits.length, habit_logs: habit_logs.length, todos: todos.length, goals: goals.length, meals: meals.length, meditations: meditations.length, streaks: streaks.length, projects: projects.length } };
+});
+
+// Erase everything and start from zero. Requires the exact confirmation phrase.
+export const DELETE = route(async ({ q, req }) => {
+  const body = await req.json().catch(() => ({}));
+  if (body?.confirm !== 'DELETE') throw bad('Type DELETE to confirm');
+  await q(`TRUNCATE habit_logs, habits, todos, goals, meals, meditations, settings,
+    streak_logs, streak_tasks, streaks, project_entries, project_items, projects RESTART IDENTITY CASCADE`);
+  return { ok: true };
 });

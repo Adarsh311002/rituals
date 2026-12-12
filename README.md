@@ -7,11 +7,14 @@ A calm personal app for your days, goals and wellbeing. It has eight sections:
 | **Today’s tasks** | To-dos for any day. Push a task to tomorrow, and see unfinished tasks from earlier days. |
 | **Daily rituals** | Things you do every day. Tick today's box, see your current and best streak, and use the month-by-month history grid (tap a past day to fix it). |
 | **Streaks** | Commit to one or more tasks from a start date to an end date (or with no end date). Tick each task daily. Each streak shows a `done/total` score ring, current and best streak, days left, a day-by-day grid (green = all done, gold = partly done, red = missed) and a chart of days completed against a perfect run. |
+| **Projects** | A custom page for any goal you choose ("Run a half marathon", "Learn Spanish"). Each page has a description, target date, colour and status (in progress, paused, completed). You pick which sections it has: **Tasks** (due dates, priority), **Milestones** (a timeline), **Trackers** (numbers toward a target, either the current value like body weight or a running total like km run, with a chart), **Daily check-in** (yes/no each day with an 18-week heatmap), **Work log** (time spent, with weekly totals) and **Notes**. Progress is calculated automatically from those sections, or you can set it yourself. Templates (Fitness, Learning, Build/launch, Savings) give you a quick start. |
 | **Weekly / Monthly / Yearly goals** | Goals for each week or month, plus long-term goals with an "achieve by" year. |
 | **Meals** | Take or choose a photo (or just describe the meal). AI estimates calories, protein, carbs, fat, fiber, sugar and sodium for each item. You review or edit the numbers and save. **Only the text and numbers are stored. The photo is shrunk in your browser, sent once for the estimate, and never saved.** You also get daily totals against your own targets and a 7-day calorie chart. |
 | **Meditation** | Pick a length (presets or custom) and a soundscape: rain, ocean, forest wind, singing bowls, alpha and theta binaural waves, brown noise, or silence. You get a full-screen timer with a breathing guide and bells at the start and end. Sessions are logged, with your streak and minutes shown. The sounds are generated live in the browser, so there are no audio files to host. |
 
-The ⋯ menu (or **Backup & settings** in the sidebar) has **Download backup**, **Restore from backup** and **Log out**.
+The ⋯ menu (or **Backup & settings** in the sidebar) has **Download backup**, **Restore from backup**, **Delete all data…** and **Log out**.
+
+**Delete all data** erases everything (every section, plus settings) and resets the app to zero. It asks twice: first it explains what will be lost and offers **Download backup first**, then it requires typing `DELETE` before the button turns on.
 
 ## Stack and why it keeps working
 
