@@ -1,6 +1,6 @@
 # Ritual
 
-A calm personal app for your days, goals and wellbeing. It has eight sections:
+A calm personal app for your days, goals and wellbeing. It has these sections:
 
 | Section | What it does |
 | --- | --- |
