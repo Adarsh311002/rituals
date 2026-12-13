@@ -21,7 +21,7 @@ The ⋯ menu (or **Backup & settings** in the sidebar) has **Download backup**, 
 - **Next.js** (frontend and API routes) on **Vercel**. Vercel never removes deployments for inactivity.
 - **Neon Postgres** (free plan). When the app is idle the database compute goes to sleep, and the next request wakes it automatically. Projects aren't paused or wiped, so nothing needs restoring or redeploying after months away.
 - Tables are created automatically on first use, including the new ones when you upgrade.
-- **Meal analysis** uses the Claude API (`claude-opus-5-5`). You pay per photo through your own Anthropic account, roughly a cent or two each.
+- **Meal analysis** uses free-tier vision models: Google Gemini first, with Groq (Llama 4 Scout) as a backup if Gemini fails or hits its free limit. No payment needed. Free tiers may use your prompts and photos to improve their models; the photo is never stored by this app.
 
 ## Deploy to Vercel (one time)
 
@@ -30,7 +30,9 @@ The ⋯ menu (or **Backup & settings** in the sidebar) has **Download backup**, 
 3. In the project, go to **Storage → Create Database → Neon (Postgres)**, choose the free plan and connect it. This sets `DATABASE_URL`.
 4. Go to **Settings → Environment Variables** and add:
    - `APP_PASSWORD`: the password you'll use to log in.
-   - `ANTHROPIC_API_KEY`: an API key from console.anthropic.com (**Settings → API keys**). Add a small monthly spend limit there if you like. Without this key, everything works except photo analysis (you can still enter meals manually).
+   - `GEMINI_API_KEY`: a free key from aistudio.google.com (**Get API key**; it starts with `AIza`).
+   - `GROQ_API_KEY` (optional backup): a free key from console.groq.com (**API Keys**; it starts with `gsk_`).
+   - Without either key, everything works except photo analysis (you can still enter meals manually).
 5. **Deployments → ⋯ → Redeploy**, then open the site. On your phone, use "Add to Home Screen".
 
 ## Run locally
@@ -44,7 +46,8 @@ With no `DATABASE_URL`, local dev uses an embedded Postgres (PGlite) saved in `.
 
 ```
 APP_PASSWORD=choose-one
-ANTHROPIC_API_KEY=sk-ant-...      # for real meal analysis
+GEMINI_API_KEY=AIza...            # free, for meal analysis
+GROQ_API_KEY=gsk_...              # optional free backup
 # MOCK_MEAL_ANALYSIS=1            # or: a fixed sample result, no API calls
 ```
 
