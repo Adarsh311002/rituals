@@ -113,7 +113,7 @@ async function groq({ image, text }) {
       method: 'POST',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${process.env.GROQ_API_KEY}` },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct',
+        model: process.env.GROQ_MODEL || 'qwen/qwen3.8-27b',
         temperature: 0.2,
         max_completion_tokens: 2000,
         response_format: { type: 'json_object' },
