@@ -55,10 +55,10 @@ function parseJson(text) {
   }
 }
 
-async function callJson(url, init, name) {
+async function callJson(url, init, name, timeoutMs) {
   let res;
   try {
-    res = await fetch(url, { ...init, signal: AbortSignal.timeout(45000) });
+    res = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new ProviderError(`${name} did not respond`);
   }
@@ -78,26 +78,38 @@ async function gemini({ image, text }) {
   const parts = [];
   if (image) parts.push({ inline_data: { mime_type: image.type, data: image.data } });
   parts.push({ text: text ? `What I ate (my description): ${text}` : 'Estimate the nutrition of this meal.' });
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: PROMPT }] },
-    contents: [{ role: 'user', parts }],
-    generationConfig: { responseMimeType: 'application/json', temperature: 0.2 },
-  });
+  const makeBody = (thinking) =>
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: PROMPT }] },
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2,
+        // Low thinking keeps answers to a few seconds instead of ~40 s on the free tier.
+        ...(thinking ? { thinkingConfig: { thinkingLevel: 'low' } } : {}),
+      },
+    });
   let lastErr;
   for (const model of [...new Set(models)]) {
-    try {
-      const data = await callJson(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body },
-        'Gemini',
-      );
-      const out = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
-      if (!out) throw new ProviderError('Gemini returned no answer');
-      return parseJson(out);
-    } catch (e) {
-      lastErr = e;
-      // Only try the next model name if this one doesn't exist.
-      if (!/\(404\)/.test(e.message)) throw e;
+    for (const thinking of [true, false]) {
+      try {
+        const data = await callJson(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: makeBody(thinking) },
+          'Gemini',
+          30000, // after this, fall back to Groq
+        );
+        const out = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('');
+        if (!out) throw new ProviderError('Gemini returned no answer');
+        return parseJson(out);
+      } catch (e) {
+        lastErr = e;
+        // Older models don't accept thinkingLevel: retry the same model without it.
+        if (thinking && /\(400\).*hinking/.test(e.message)) continue;
+        // Only try the next model name if this one doesn't exist.
+        if (/\(404\)/.test(e.message)) break;
+        throw e;
+      }
     }
   }
   throw lastErr;
@@ -124,6 +136,7 @@ async function groq({ image, text }) {
       }),
     },
     'Groq',
+    25000,
   );
   return parseJson(data?.choices?.[0]?.message?.content);
 }
