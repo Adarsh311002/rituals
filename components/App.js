@@ -11,6 +11,8 @@ import MeditationTab from './MeditationTab';
 import StreaksTab from './StreaksTab';
 import ProjectsTab from './ProjectsTab';
 import ProjectPage from './ProjectPage';
+import TimeTab from './TimeTab';
+import ScrapTab from './ScrapTab';
 import { COLORS } from '@/lib/projects';
 import { Icon } from './icons';
 import { toast } from './shared';
@@ -19,12 +21,14 @@ const TABS = [
   { id: 'today', label: 'Today', title: 'Today’s tasks', icon: 'today', group: 'Plan' },
   { id: 'daily', label: 'Daily', title: 'Daily rituals', icon: 'daily', group: 'Plan' },
   { id: 'streaks', label: 'Streaks', title: 'Streaks', icon: 'flame', group: 'Plan' },
+  { id: 'scrap', label: 'Scrap', title: 'Scrap pad', icon: 'note', group: 'Plan' },
   { id: 'projects', label: 'Projects', title: 'All projects', icon: 'folder', group: 'Projects' },
   { id: 'weekly', label: 'Week', title: 'Weekly goals', icon: 'week', group: 'Goals' },
   { id: 'monthly', label: 'Month', title: 'Monthly goals', icon: 'month', group: 'Goals' },
   { id: 'yearly', label: 'Year', title: 'Yearly goals', icon: 'year', group: 'Goals' },
   { id: 'meals', label: 'Meals', title: 'Meals', icon: 'meals', group: 'Wellbeing' },
   { id: 'meditate', label: 'Meditate', title: 'Meditation', icon: 'meditate', group: 'Wellbeing' },
+  { id: 'time', label: 'Time', title: 'Life & year', icon: 'hourglass', group: 'Wellbeing' },
 ];
 const MOBILE_MAIN = ['today', 'daily', 'streaks', 'meals'];
 const GROUPS = ['Plan', 'Projects', 'Goals', 'Wellbeing'];
@@ -91,6 +95,8 @@ export default function App() {
         {tab === 'yearly' && <GoalsTab key="yearly" kind="yearly" />}
         {tab === 'meals' && <MealsTab />}
         {tab === 'meditate' && <MeditationTab />}
+        {tab === 'time' && <TimeTab />}
+        {tab === 'scrap' && <ScrapTab />}
         {tab === 'projects' && <ProjectsTab onOpen={(id) => choose('project:' + id)} />}
         {tab.startsWith('project:') && <ProjectPage key={tab} id={Number(tab.slice(8))} onDeleted={() => choose('projects')} />}
       </>
@@ -332,7 +338,7 @@ function ResetDialog({ onClose, onBackup }) {
             <h2 id="reset-title">Delete all your data?</h2>
             <p className="muted">
               This permanently erases <strong>everything</strong>: daily rituals and their history, tasks, goals, streaks,
-              projects, meals, meditation sessions and your settings. The app will start again from zero.
+              projects, scrap notes, meals, meditation sessions and your settings. The app will start again from zero.
             </p>
             <p className="muted">It cannot be undone. If you might want any of it later, download a backup first.</p>
             <div className="modal-actions">
