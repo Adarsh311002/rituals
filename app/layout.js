@@ -1,8 +1,10 @@
-import { Fraunces, Inter } from 'next/font/google';
+import { Fraunces, Inter, Tiro_Devanagari_Hindi } from 'next/font/google';
 import './globals.css';
 
 const display = Fraunces({ subsets: ['latin'], variable: '--font-display', axes: ['opsz', 'SOFT'], display: 'swap' });
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans', display: 'swap' });
+// Only downloaded when Hindi text is on screen (the Hanuman Chalisa reader).
+const hindi = Tiro_Devanagari_Hindi({ subsets: ['devanagari'], weight: '400', variable: '--font-hindi', display: 'swap', preload: false });
 
 export const metadata = {
   title: 'Ritual',
@@ -22,7 +24,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${hindi.variable}`}>
       <body>{children}</body>
     </html>
   );

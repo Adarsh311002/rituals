@@ -1,11 +1,13 @@
 import { route, bad, isDay } from '@/lib/auth';
+import { CHALISA_ID } from '@/lib/chalisa';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = route(async ({ q }) => {
   const days = await q('SELECT day, SUM(minutes) AS minutes, COUNT(*) AS sessions FROM meditations GROUP BY day ORDER BY day');
   const recent = await q('SELECT id, day, minutes, sound, created_at FROM meditations ORDER BY created_at DESC LIMIT 10');
-  return { days, recent };
+  const chalisa = await q('SELECT day, COUNT(*) AS sessions FROM meditations WHERE sound = $1 GROUP BY day ORDER BY day', [CHALISA_ID]);
+  return { days, recent, chalisa };
 });
 
 export const POST = route(async ({ q, body }) => {

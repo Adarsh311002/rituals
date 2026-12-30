@@ -6,6 +6,7 @@ import { addDays, parse } from '@/lib/dates';
 import { Ambience, SOUNDS } from '@/lib/sound';
 import { toast, useToday } from './shared';
 import { Icon } from './icons';
+import Chalisa from './Chalisa';
 
 const PRESETS = [5, 10, 15, 20, 30, 45, 60];
 const fmtTime = (s) => {
@@ -27,6 +28,7 @@ export default function MeditationTab() {
   const [stats, setStats] = useState(null);
   const [session, setSession] = useState(null); // {total, endAt, remaining, paused}
   const [done, setDone] = useState(null);
+  const [view, setView] = useState('timer'); // 'timer' | 'chalisa'
   const [, tick] = useState(0);
   const audio = useRef(null);
   const wake = useRef(null);
@@ -34,6 +36,7 @@ export default function MeditationTab() {
 
   useEffect(() => {
     setMinutes(load('minutes', 10)); setSound(load('sound', 'rain')); setVolume(load('volume', 0.7)); setBreath(load('breath', true));
+    setView(load('view', 'timer') === 'chalisa' ? 'chalisa' : 'timer');
   }, []);
   const remember = (k, v) => localStorage.setItem('med:' + k, JSON.stringify(v));
 
@@ -163,7 +166,14 @@ export default function MeditationTab() {
 
   return (
     <div className="stack">
-      <section className="card hero-card med-hero">
+      <div className="segmented med-views">
+        {[['timer', 'Meditate'], ['chalisa', 'Hanuman Chalisa']].map(([id, name]) => (
+          <button key={id} className={view === id ? 'on' : ''} aria-pressed={view === id}
+            onClick={() => { stopPreview(); setView(id); remember('view', id); }}>{name}</button>
+        ))}
+      </div>
+
+      {view === 'timer' && <section className="card hero-card med-hero">
         <p className="eyebrow">Stillness</p>
         <h2>Meditate</h2>
         <p className="muted">Choose a length and a soundscape, then settle in. A soft bell marks the start and the end.</p>
@@ -214,7 +224,9 @@ export default function MeditationTab() {
         <button className="btn primary big-btn" onClick={start} disabled={custom !== '' && !(Number(custom) >= 1)}>
           <Icon name="play" size={18} /> Begin {custom ? Number(custom) || '' : minutes} min
         </button>
-      </section>
+      </section>}
+
+      {view === 'chalisa' && <Chalisa days={stats?.chalisa} today={today} onLogged={loadStats} />}
 
       <Stats stats={stats} today={today} />
     </div>
